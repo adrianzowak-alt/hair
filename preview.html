@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hairstyles Vocabulary Game</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background:#f4f6f8;
+    margin:0;
+    padding:20px;
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+}
+
+h1{
+    text-align:center;
+    color:#333;
+}
+
+.score{
+    text-align:center;
+    font-size:24px;
+    margin-bottom:20px;
+    font-weight:bold;
+}
+
+.section{
+    background:white;
+    padding:20px;
+    margin-bottom:20px;
+    border-radius:12px;
+    box-shadow:0 2px 8px rgba(0,0,0,0.1);
+}
+
+.vocab-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:10px;
+}
+
+.card{
+    background:#e8f4ff;
+    padding:15px;
+    border-radius:8px;
+    text-align:center;
+}
+
+.memory-grid{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:10px;
+}
+
+.memory-card{
+    height:80px;
+    background:#4a90e2;
+    color:white;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    border-radius:8px;
+    font-weight:bold;
+}
+
+.memory-card.flipped{
+    background:white;
+    color:black;
+    border:2px solid #4a90e2;
+}
+
+.quiz-btn{
+    display:block;
+    width:100%;
+    margin:10px 0;
+    padding:10px;
+    border:none;
+    border-radius:8px;
+    background:#4a90e2;
+    color:white;
+    cursor:pointer;
+}
+
+.quiz-btn:hover{
+    background:#3575c4;
+}
+
+.drag-container{
+    display:flex;
+    flex-wrap:wrap;
+    gap:20px;
+}
+
+.words,.matches{
+    flex:1;
+    min-width:250px;
+}
+
+.draggable{
+    background:#d8ecff;
+    padding:10px;
+    margin:5px;
+    cursor:grab;
+    border-radius:6px;
+}
+
+.dropzone{
+    background:#f0f0f0;
+    padding:10px;
+    margin:5px;
+    min-height:40px;
+    border:2px dashed #999;
+    border-radius:6px;
+}
+
+.correct{
+    background:#b8f5b8 !important;
+}
+
+.wrong{
+    background:#ffb6b6 !important;
+}
+
+button{
+    padding:10px 15px;
+    border:none;
+    border-radius:8px;
+    background:#28a745;
+    color:white;
+    cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>💇 Hairstyles Vocabulary Games</h1>
+
+<div class="score">
+Score: <span id="score">0</span>
+</div>
+
+<div class="section">
+<h2>📚 Vocabulary List</h2>
+
+<div class="vocab-grid">
+<div class="card"><b>Bob Cut</b><br>Bob</div>
+<div class="card"><b>Ponytail</b><br>Pferdeschwanz</div>
+<div class="card"><b>Bangs</b><br>Pony</div>
+<div class="card"><b>Braid</b><br>Zopf</div>
+<div class="card"><b>Curly Hair</b><br>Lockiges Haar</div>
+<div class="card"><b>Straight Hair</b><br>Glattes Haar</div>
+<div class="card"><b>Layered Hair</b><br>Stufenschnitt</div>
+<div class="card"><b>Buzz Cut</b><br>Kurzhaarschnitt</div>
+</div>
+</div>
+
+<div class="section">
+<h2>🧠 Memory Game</h2>
+
+<div id="memoryGrid" class="memory-grid"></div>
+</div>
+
+<div class="section">
+<h2>❓ Quiz</h2>
+
+<p id="question"></p>
+
+<div id="answers"></div>
+
+<p id="quizResult"></p>
+</div>
+
+<div class="section">
+<h2>🎯 Match the Vocabulary</h2>
+
+<div class="drag-container">
+
+<div class="words" id="words"></div>
+
+<div class="matches" id="matches"></div>
+
+</div>
+
+<button onclick="checkMatches()">Check Answers</button>
+
+<p id="matchResult"></p>
+
+</div>
+
+</div>
+
+<script>
+
+let score = 0;
+
+function addScore(points){
+    score += points;
+    document.getElementById("score").textContent = score;
+}
+
+const memoryWords = [
+"Bob Cut","Bob",
+"Ponytail","Pferdeschwanz",
+"Bangs","Pony",
+"Braid","Zopf"
+];
+
+let memoryCards = [...memoryWords];
+memoryCards.sort(()=>Math.random()-0.5);
+
+const memoryGrid = document.getElementById("memoryGrid");
+
+let firstCard = null;
+let secondCard = null;
+let lock = false;
+
+memoryCards.forEach(word=>{
+    const card = document.createElement("div");
+    card.className = "memory-card";
+    card.dataset.word = word;
+    card.textContent = "?";
+
+    card.onclick = ()=>{
+
+        if(lock || card.classList.contains("flipped")) return;
+
+        card.classList.add("flipped");
+        card.textContent = word;
+
+        if(!firstCard){
+            firstCard = card;
+        }else{
+            secondCard = card;
+            lock = true;
+
+            setTimeout(()=>{
+
+                const pair =
+                (firstCard.dataset.word==="Bob Cut" && secondCard.dataset.word==="Bob") ||
+                (firstCard.dataset.word==="Bob" && secondCard.dataset.word==="Bob Cut") ||
+
+                (firstCard.dataset.word==="Ponytail" && secondCard.dataset.word==="Pferdeschwanz") ||
+                (firstCard.dataset.word==="Pferdeschwanz" && secondCard.dataset.word==="Ponytail") ||
+
+                (firstCard.dataset.word==="Bangs" && secondCard.dataset.word==="Pony") ||
+                (firstCard.dataset.word==="Pony" && secondCard.dataset.word==="Bangs") ||
+
+                (firstCard.dataset.word==="Braid" && secondCard.dataset.word==="Zopf") ||
+                (firstCard.dataset.word==="Zopf" && secondCard.dataset.word==="Braid");
+
+                if(pair){
+                    addScore(5);
+                }else{
+                    firstCard.classList.remove("flipped");
+                    secondCard.classList.remove("flipped");
+
+                    firstCard.textContent="?";
+                    secondCard.textContent="?";
+                }
+
+                firstCard=null;
+                secondCard=null;
+                lock=false;
+
+            },800);
+        }
+    };
+
+    memoryGrid.appendChild(card);
+});
+
+const quizData = [
+{
+q:"What is the English word for 'Pferdeschwanz'?",
+a:["Ponytail","Bangs","Bob Cut"],
+correct:"Ponytail"
+},
+{
+q:"What is a 'Zopf' called in English?",
+a:["Buzz Cut","Braid","Layered Hair"],
+correct:"Braid"
+},
+{
+q:"What does 'Bangs' mean?",
+a:["Pony","Locken","Stufen"],
+correct:"Pony"
+}
+];
+
+let currentQuiz=0;
+
+function loadQuiz(){
+
+if(currentQuiz>=quizData.length){
+document.getElementById("question").innerHTML="Quiz completed!";
+document.getElementById("answers").innerHTML="";
+return;
+}
+
+const q=quizData[currentQuiz];
+
+document.getElementById("question").textContent=q.q;
+
+const answers=document.getElementById("answers");
+answers.innerHTML="";
+
+q.a.forEach(option=>{
+
+const btn=document.createElement("button");
+btn.className="quiz-btn";
+btn.textContent=option;
+
+btn.onclick=()=>{
+
+if(option===q.correct){
+document.getElementById("quizResult").innerHTML="✅ Correct!";
+addScore(10);
+}else{
+document.getElementById("quizResult").innerHTML="❌ Wrong!";
+}
+
+currentQuiz++;
+setTimeout(loadQuiz,1000);
+};
+
+answers.appendChild(btn);
+
+});
+}
+
+loadQuiz();
+
+const pairs = {
+"Ponytail":"Pferdeschwanz",
+"Braid":"Zopf",
+"Bangs":"Pony",
+"Buzz Cut":"Kurzhaarschnitt"
+};
+
+const words=document.getElementById("words");
+const matches=document.getElementById("matches");
+
+Object.keys(pairs).forEach(word=>{
+
+const div=document.createElement("div");
+div.className="draggable";
+div.draggable=true;
+div.id=word;
+div.textContent=word;
+
+div.addEventListener("dragstart",(e)=>{
+e.dataTransfer.setData("text",word);
+});
+
+words.appendChild(div);
+
+});
+
+Object.values(pairs).sort(()=>Math.random()-0.5).forEach(german=>{
+
+const zone=document.createElement("div");
+zone.className="dropzone";
+zone.dataset.answer=german;
+zone.textContent=german;
+
+zone.addEventListener("dragover",(e)=>{
+e.preventDefault();
+});
+
+zone.addEventListener("drop",(e)=>{
+e.preventDefault();
+
+const data=e.dataTransfer.getData("text");
+
+zone.dataset.selected=data;
+
+zone.innerHTML=
+german+" ← <b>"+data+"</b>";
+});
+
+matches.appendChild(zone);
+
+});
+
+function checkMatches(){
+
+let correct=0;
+
+document.querySelectorAll(".dropzone").forEach(zone=>{
+
+const german=zone.dataset.answer;
+const selected=zone.dataset.selected;
+
+let right=false;
+
+for(let eng in pairs){
+if(pairs[eng]===german && eng===selected){
+right=true;
+}
+}
+
+if(right){
+zone.classList.add("correct");
+correct++;
+}else{
+zone.classList.add("wrong");
+}
+});
+
+addScore(correct*5);
+
+document.getElementById("matchResult").innerHTML=
+"You got "+correct+" out of 4 correct.";
+}
+
+</script>
+
+</body>
+</html>
